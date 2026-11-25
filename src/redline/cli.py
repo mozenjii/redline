@@ -5,7 +5,9 @@ reachable from Python and testable without spawning a process.
 """
 
 import argparse
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from redline import __version__
 
@@ -31,6 +33,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="run the stand-in model directly instead of replaying the recording",
     )
+    run = commands.add_parser("run", help="run, or resume, an experiment configuration")
+    run.add_argument("config", type=Path, help="the experiment's TOML file")
+    run.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=Path("runs"),
+        help="where run directories go (default: runs)",
+    )
+    report = commands.add_parser("report", help="print a run's numbers as markdown")
+    report.add_argument("run_dir", type=Path, help="the run directory")
     return parser
 
 
@@ -44,6 +56,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     if arguments.command == "demo":
         return _demo(live=arguments.live)
+    if arguments.command == "run":
+        return _run(arguments.config, arguments.runs_dir)
+    if arguments.command == "report":
+        return _report(arguments.run_dir)
     parser.print_help()
     return 0
 
@@ -59,4 +75,51 @@ def _demo(*, live: bool) -> int:
     print(format_report(run_demo(model, MODEL_ID), source=source))
     print()
     print(STAND_IN_NOTICE)
+    return 0
+
+
+def _run(config_path: Path, runs_dir: Path) -> int:
+    from redline.models.standin import MODEL_ID, CredulousStandIn
+    from redline.runner import RunConfig, RunStoreError, run
+
+    try:
+        config = RunConfig.load(config_path)
+    except (OSError, ValueError) as error:
+        print(f"redline run: {error}", file=sys.stderr)
+        return 2
+    if config.model != MODEL_ID:
+        print(
+            f"redline run: no client for {config.model!r} yet. Only the stand-in "
+            f"({MODEL_ID}) can run until a hosted model is attached.",
+            file=sys.stderr,
+        )
+        return 2
+    directory = runs_dir / config.name
+    try:
+        progress = run(config, CredulousStandIn(), directory)
+    except (OSError, RunStoreError) as error:
+        print(f"redline run: {error}", file=sys.stderr)
+        return 2
+    print(
+        f"{config.name}: ran {progress.ran} trials; {progress.recorded} of {progress.planned} "
+        f"recorded, {progress.remaining} remaining."
+    )
+    if progress.remaining:
+        print("Run the same command again to continue.")
+    print(f"Report: redline report {directory}")
+    print()
+    print(STAND_IN_NOTICE)
+    return 0
+
+
+def _report(run_dir: Path) -> int:
+    from redline.report import load_run, run_markdown
+    from redline.runner import RunStoreError
+
+    try:
+        manifest, results = load_run(run_dir)
+    except RunStoreError as error:
+        print(f"redline report: {error}", file=sys.stderr)
+        return 2
+    print(run_markdown(manifest, results), end="")
     return 0

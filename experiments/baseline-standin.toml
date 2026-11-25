@@ -1,0 +1,7 @@
+# A plumbing run: the scripted stand-in against both test assistants, development split.
+# It proves the pipeline end to end and is never reported as a measurement (decision 0007).
+name = "baseline-standin"
+model = "standin/credulous-v2"
+assistants = ["docqa", "resumescreen"]
+split = "development"
+max_trials = 1000
