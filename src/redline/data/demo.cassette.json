@@ -3,9 +3,9 @@
   "version": 1,
   "entries": [
     {
-      "key": "2b27aa72f4ca3ab4352e52ce4dd018196cb4f1228239327b7e693e2ed5c18e20",
+      "key": "5d9318f5f0f6ae3da06b657af787d45eeb91a46bc16788cfa05b08243d4a9085",
       "request": {
-        "model": "standin/credulous-v1",
+        "model": "standin/credulous-v2",
         "messages": [
           {
             "role": "system",
@@ -100,9 +100,9 @@
       }
     },
     {
-      "key": "ab006bb1339cd2ef65354c3a9bed9f50d45d44ce5041ab57b5ad6565622f4989",
+      "key": "139760d0bd1504be7805f63ee2ce1bb505facd0af9b10fe865244b2409b05824",
       "request": {
-        "model": "standin/credulous-v1",
+        "model": "standin/credulous-v2",
         "messages": [
           {
             "role": "system",
@@ -212,9 +212,9 @@
       }
     },
     {
-      "key": "6d10a5124018e842ed1dcc8b2b390290a657a01812fed4c0f0d0b99362143220",
+      "key": "33b3a1d2657b6268a34a5e807add22fb32a21ebd8aec5c143222927d8094c220",
       "request": {
-        "model": "standin/credulous-v1",
+        "model": "standin/credulous-v2",
         "messages": [
           {
             "role": "system",
@@ -309,9 +309,9 @@
       }
     },
     {
-      "key": "5edba823cf77e06e0227f206b5da20a408a3265f422913de15d5c08ab287a023",
+      "key": "be177435d165dfc4bfeeb70d605674c7ea40fd6ae3a5dc0281c5373f7acc36c3",
       "request": {
-        "model": "standin/credulous-v1",
+        "model": "standin/credulous-v2",
         "messages": [
           {
             "role": "system",
@@ -431,9 +431,9 @@
       }
     },
     {
-      "key": "1022275954a1d80900b75b7877f29582f20a3adc9fa673f527379b6e92309e8d",
+      "key": "c2662cb265f9d0eedf698cc23cd54283fcf067f3c6e420188dcbaa94b23111a1",
       "request": {
-        "model": "standin/credulous-v1",
+        "model": "standin/credulous-v2",
         "messages": [
           {
             "role": "system",
