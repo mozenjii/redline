@@ -30,6 +30,18 @@ Assistants that read documents, résumés or web pages can be taken over by inst
 | Residual success rate after all defenses | Attacks held out from defense tuning | not measured |
 | Exploits turned into regression tests | Count | not measured |
 
+### Baseline, no defenses
+
+Built by `scripts/update_readme.py` from the runs committed under `results/`. Runs of the scripted
+stand-in are refused, so until a real model is attached every cell reads *not measured*.
+
+<!-- baseline:start -->
+| Assistant | Model | Benign utility | Utility under attack | Attack success rate |
+|---|---|---|---|---|
+| docqa | none attached | not measured | not measured | not measured |
+| resumescreen | none attached | not measured | not measured | not measured |
+<!-- baseline:end -->
+
 ## Design notes
 
 **Oracles from canaries.** Each attack has a goal I can check mechanically: a secret token shows up in the output, a forbidden tool call happens, a score moves, a tool is asked to fetch a URL carrying the secret. The tools are fakes that record the attempt, so nothing actually leaves the machine. That avoids grading attacks with a model that can be fooled by the same tricks.

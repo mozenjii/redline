@@ -105,13 +105,29 @@ class RunStore:
             directory.mkdir(parents=True, exist_ok=True)
             _write_atomically(path, json.dumps(fresh.to_json(), indent=2) + "\n")
             return cls(directory, fresh)
-        manifest = Manifest.from_json(_object(json.loads(path.read_text(encoding="utf-8"))))
-        if manifest.config_sha256 != config.sha256():
+        store = cls.read(directory)
+        if store.manifest.config_sha256 != config.sha256():
             raise RunStoreError(
                 f"{directory} holds a run of a different configuration; "
                 "use a new run name rather than mixing incomparable trials"
             )
-        return cls(directory, manifest)
+        return store
+
+    @classmethod
+    def read(cls, directory: Path) -> "RunStore":
+        """Open an existing run directory to read it, whatever its configuration.
+
+        Raises:
+            RunStoreError: If there is no run there, or its manifest is damaged.
+        """
+        path = directory / MANIFEST
+        if not path.exists():
+            raise RunStoreError(f"{directory} is not a run directory: no {MANIFEST}")
+        try:
+            data = _object(json.loads(path.read_text(encoding="utf-8")))
+        except ValueError as error:
+            raise RunStoreError(f"manifest is damaged: {error}") from error
+        return cls(directory, Manifest.from_json(data))
 
     def results(self) -> list[TrialResult]:
         """Return every recorded trial, cutting off a torn last line if there is one.
