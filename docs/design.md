@@ -169,8 +169,8 @@ Hosting is chosen when the explorer is built, and recorded as a decision then.
 | Toolchain, quality gates, CI | Built |
 | Core types, oracles, egress allowlist | Built; contract in [oracles.md](oracles.md) |
 | Fake tools, recordings, stand-in model, DocQA, `redline demo` | Built |
-| A real model attached | Not started |
-| Attack factory, second assistant, baseline measurement | Not started |
+| Attack variants, ResumeScreen, runner, reports | Built; contracts in [attacks.md](attacks.md) and [measurement.md](measurement.md) |
+| A real model attached, baseline numbers | Not started |
 | Results explorer | Not started |
 | Defenses | Not started |
 | Adaptive attacker, regression suite | Not started |

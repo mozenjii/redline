@@ -27,3 +27,10 @@ All notable changes are listed here. The format follows
 - DocQA, the first test assistant, and a scripted stand-in model to run it against until a real model
   is attached.
 - `redline demo`: one exfiltration attack end to end, replayed from a committed recording.
+- 60 attack variants (5 families, 4 concealments, 3 encodings) defined to the character in
+  `docs/attacks.md`, with two families held out for the final run and pinned by a digest.
+- ResumeScreen, the second test assistant, and task suites for both assistants covering all four goals.
+- `redline run` and `redline report`: a resumable runner with a trial budget and a run manifest, and
+  reports with Wilson intervals and a per-family split, as defined in `docs/measurement.md`.
+- A README baseline table that `scripts/update_readme.py` builds from committed runs, refusing
+  stand-in runs.
