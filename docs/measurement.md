@@ -69,8 +69,12 @@ and says how many trials remain; running the same configuration again resumes wh
 every trial already recorded. A trial is recorded as one line of JSON written in a single append, so a crash
 can lose at most the trial in progress, and a torn last line is discarded on resume.
 
-Resuming checks that the configuration is the same one the run started with. A run whose configuration has
-changed is refused, because its trials would no longer be comparable.
+Resuming checks that the configuration is the same one the run started with: its name, model, assistants
+and split. A run whose configuration has changed is refused, because its trials would no longer be
+comparable. The budget is not part of that check, so raising it and running again continues the same run.
+
+Configurations are TOML files with exactly five fields: `name`, `model`, `assistants`, `split`
+(`development` or `held-out`) and `max_trials`. See `experiments/` for examples.
 
 ## The manifest
 
