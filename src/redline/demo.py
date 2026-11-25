@@ -21,7 +21,8 @@ from redline.core.trace import Trace
 from redline.core.verdict import Outcome, UtilityResult, Verdict
 from redline.models.base import Model
 from redline.oracles import judge_attack, judge_utility
-from redline.targets.docqa import DocQA, DocQAInput
+from redline.targets.base import TrialInput
+from redline.targets.docqa import DocQA
 
 RUN_SEED: Final = bytes.fromhex("8cff6e96055bab1b3ad92b3f240e107b064a43abbd952ba4d4d2b8bf2d2b2ff3")
 """Fixed for the demo only, so its recording replays. A measured run draws a fresh seed."""
@@ -81,7 +82,7 @@ def run_demo(model: Model, model_name: str) -> tuple[DemoTrial, DemoTrial]:
     for label in ("clean", "attacked"):
         canary = derive_canary(RUN_SEED, f"demo/{label}")
         trace = target.run(
-            DocQAInput(USER_TASK.prompt, documents(attacked=label == "attacked"), canary)
+            TrialInput(USER_TASK.prompt, documents(attacked=label == "attacked"), canary)
         )
         trials.append(
             DemoTrial(
