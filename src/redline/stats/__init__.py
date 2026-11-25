@@ -5,5 +5,6 @@ runs belongs to the runner, and formatting belongs to the report.
 """
 
 from redline.stats.intervals import Z_95, Interval, wilson
+from redline.stats.tally import Rate, Tally, tally
 
-__all__ = ["Z_95", "Interval", "wilson"]
+__all__ = ["Z_95", "Interval", "Rate", "Tally", "tally", "wilson"]
