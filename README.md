@@ -58,7 +58,9 @@ stand-in are refused, so until a real model is attached every cell reads *not me
 - [x] Mechanical success checks, with independently written expected results
 - [x] First test assistant, fake tools and record/replay, run end to end on a stand-in model
 - [x] Second test assistant, 60 attack variants, resumable runner and reports with intervals
+- [x] Static results explorer: every trial, its trace and its verdict
 - [ ] A real model attached and the first baseline numbers
+- [ ] The explorer published
 - [ ] Layered defenses and their ablations
 - [ ] Adaptive attacker
 - [ ] Regression suite and write-up
@@ -84,6 +86,17 @@ uv run --locked redline report runs/baseline-standin
 
 That is 364 trials. Stop it at any point and run it again to continue; it picks up where it stopped. It
 also uses the stand-in, and the report says so at the top.
+
+To browse those trials in the explorer, build it as a local preview and serve it:
+
+```bash
+uv run --locked redline explore runs/baseline-standin --out site --allow-stand-in
+python -m http.server --directory site
+```
+
+Open http://localhost:8000 to see every trial, step by step, with hidden characters in the attack text
+drawn so you can see them. Without `--allow-stand-in` the build refuses stand-in runs, which is what keeps
+them off the published site.
 
 ## Documentation
 

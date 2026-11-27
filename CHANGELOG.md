@@ -34,3 +34,12 @@ All notable changes are listed here. The format follows
   reports with Wilson intervals and a per-family split, as defined in `docs/measurement.md`.
 - A README baseline table that `scripts/update_readme.py` builds from committed runs, refusing
   stand-in runs.
+- `redline explore`: a static results explorer with an overview, a filterable trial list, step-by-step
+  traces with hidden characters drawn visibly, the attack catalog and a method page. Trial content is
+  inserted as text only, under a same-origin Content Security Policy.
+- A manual GitHub Pages workflow for the explorer and decision 0008 proposing that hosting.
+
+### Changed
+
+- The stand-in model is version 2: it also fetches URLs, shortlists candidates, follows "end your answer
+  with" and scores résumés. The demo recording was re-made under the new name.
