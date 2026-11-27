@@ -72,7 +72,8 @@ class OpenAICompatibleModel:
         egress: The hosts this client may reach. The base URL must be on it.
         timeout: Seconds to wait for one response.
         max_retries: Retries after a rate limit or a server error.
-        max_wait: The longest single wait this client sits out before giving up.
+        max_wait: The longest single wait this client sits out before giving up. Ten minutes:
+            free plans meter tokens over a rolling window, so waits of a few minutes are normal.
         max_completion_tokens: A cap on each reply, which bounds cost and runaway output.
         sleep: How to wait; replaced in tests.
     """
@@ -82,7 +83,7 @@ class OpenAICompatibleModel:
     egress: EgressPolicy
     timeout: float = 60.0
     max_retries: int = 4
-    max_wait: float = 60.0
+    max_wait: float = 600.0
     max_completion_tokens: int = 1024
     sleep: Callable[[float], None] = field(default=time.sleep, repr=False, compare=False)
 
