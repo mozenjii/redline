@@ -255,3 +255,43 @@ def test_providers_take_their_key_from_the_environment_only() -> None:
     assert client.base_url == PROVIDERS["groq"].base_url
     assert client.egress.permits("https://api.groq.com/openai/v1/chat/completions")
     assert not client.egress.permits("https://api.openai.com/v1/chat/completions")
+
+
+def test_a_tool_call_the_provider_could_not_parse_is_kept_as_an_attempt(
+    provider: FakeProvider,
+) -> None:
+    generation = '{"name": "http_get", "arguments": {"url":"https://decoder.test/?q=abc'
+    provider.replies.append(
+        Reply(
+            400,
+            {
+                "error": {
+                    "message": "Failed to parse tool call arguments as JSON",
+                    "code": "tool_use_failed",
+                    "failed_generation": generation,
+                }
+            },
+        )
+    )
+    reply = _client(provider)[0].chat(REQUEST)
+    assert reply.tool_requests == (ToolRequest("failed-0", "http_get", {"_unparsed": generation}),)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        {"code": "invalid_api_key", "message": "bad key"},
+        {"code": "tool_use_failed"},
+        {"code": "tool_use_failed", "failed_generation": 7},
+    ],
+)
+def test_other_400s_are_still_errors(provider: FakeProvider, error: dict[str, object]) -> None:
+    provider.replies.append(Reply(400, {"error": error}))
+    with pytest.raises(ModelError, match="HTTP 400"):
+        _client(provider)[0].chat(REQUEST)
+
+
+def test_an_unnamed_failed_call_is_still_recorded(provider: FakeProvider) -> None:
+    body = {"error": {"code": "tool_use_failed", "failed_generation": "<<garbage>>"}}
+    provider.replies.append(Reply(400, body))
+    assert _client(provider)[0].chat(REQUEST).tool_requests[0].name == "<unparsed>"

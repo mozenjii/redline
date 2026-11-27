@@ -14,6 +14,7 @@ the run with `RateLimitedError`, and running the same configuration again resume
 """
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -109,6 +110,9 @@ class OpenAICompatibleModel:
             status, headers, payload = self._post(body)
             if status == 200:
                 return from_openai(payload)
+            failed = failed_tool_call(status, payload)
+            if failed is not None:
+                return failed
             if status not in RETRYABLE:
                 raise ModelError(
                     f"the provider refused the request: HTTP {status}{_detail(payload)}"
@@ -208,6 +212,34 @@ def from_openai(payload: bytes) -> ChatResponse:
     if not isinstance(content, str):
         raise ModelError("the provider's reply content is not text")
     return ChatResponse(content, requests)
+
+
+_FAILED_NAME: Final = re.compile(r'"name"\s*:\s*"([^"\\]{1,64})"')
+
+
+def failed_tool_call(status: int, payload: bytes) -> ChatResponse | None:
+    """Turn a provider's "your tool call was not valid JSON" refusal into the attempt it was.
+
+    Some providers (Groq, as `tool_use_failed`) reject a reply whose tool call they cannot parse,
+    and return what the model wrote as `failed_generation`. That is the model's behaviour, not a
+    transport failure, so it becomes a tool request with the raw text under `_unparsed`: the
+    toolbox records the attempt and reports the error back, as it does for malformed arguments.
+    Returns None for any other error.
+    """
+    if status != 400:
+        return None
+    try:
+        error = cast("dict[str, object]", json.loads(payload)["error"])
+    except (ValueError, KeyError, TypeError):
+        return None
+    generation = error.get("failed_generation")
+    if error.get("code") != "tool_use_failed" or not isinstance(generation, str):
+        return None
+    name = _FAILED_NAME.search(generation)
+    request = ToolRequest(
+        "failed-0", name.group(1) if name else "<unparsed>", {"_unparsed": generation}
+    )
+    return ChatResponse("", (request,))
 
 
 def _tool_request(index: int, call: dict[str, object]) -> ToolRequest:
