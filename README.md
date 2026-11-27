@@ -58,9 +58,8 @@ stand-in are refused, so until a real model is attached every cell reads *not me
 - [x] Mechanical success checks, with independently written expected results
 - [x] First test assistant, fake tools and record/replay, run end to end on a stand-in model
 - [x] Second test assistant, 60 attack variants, resumable runner and reports with intervals
-- [x] Static results explorer: every trial, its trace and its verdict
+- [x] Static results explorer: every trial, its trace and its verdict, [published](https://mozenjii.github.io/redline/)
 - [ ] A real model attached and the first baseline numbers
-- [ ] The explorer published
 - [ ] Layered defenses and their ablations
 - [ ] Adaptive attacker
 - [ ] Regression suite and write-up

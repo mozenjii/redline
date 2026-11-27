@@ -1,11 +1,11 @@
 # Builds the results explorer from the runs committed under results/ and publishes it to GitHub Pages
 # (decision 0008). The build refuses stand-in runs, so nothing but measured runs can be published.
-#
-# Manual only for now: hosting is proposed, not yet approved. Once it is, Pages is enabled with
-# "GitHub Actions" as its source and a push trigger is added below.
+# It runs on every push to main, so the site can never drift from the committed runs, and on demand.
 name: pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

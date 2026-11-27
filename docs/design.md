@@ -150,8 +150,8 @@ model is used, the write-up names it and does not generalise a result to models 
 | Playground | A small model running on the host itself, so there is no API key to steal and no bill to run up. Per-IP rate limits, an input length cap, a queue with a timeout, fake tools only, logs that never store visitor text, and a switch to turn it off. |
 | Package and container | Published at 1.0. |
 
-The explorer's hosting is proposed in [decision 0008](decisions/0008-explorer-on-github-pages.md): GitHub
-Pages, built by CI from the committed runs, which refuses stand-in runs.
+The explorer is hosted on GitHub Pages ([decision 0008](decisions/0008-explorer-on-github-pages.md)), rebuilt
+by CI from the committed runs on every push to main. The build refuses stand-in runs.
 
 ## Engineering practice
 
@@ -171,7 +171,7 @@ Pages, built by CI from the committed runs, which refuses stand-in runs.
 | Core types, oracles, egress allowlist | Built; contract in [oracles.md](oracles.md) |
 | Fake tools, recordings, stand-in model, DocQA, `redline demo` | Built |
 | Attack variants, ResumeScreen, runner, reports | Built; contracts in [attacks.md](attacks.md) and [measurement.md](measurement.md) |
-| Results explorer | Built; published once hosting is agreed ([decision 0008](decisions/0008-explorer-on-github-pages.md), proposed) |
+| Results explorer | Built and published at [mozenjii.github.io/redline](https://mozenjii.github.io/redline/) ([decision 0008](decisions/0008-explorer-on-github-pages.md)) |
 | A real model attached, baseline numbers | Not started |
 | Defenses | Not started |
 | Adaptive attacker, regression suite | Not started |

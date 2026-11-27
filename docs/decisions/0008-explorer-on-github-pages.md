@@ -1,6 +1,6 @@
 # 0008: Host the results explorer as a static site on GitHub Pages
 
-**Status:** proposed · **Date:** 2026-11-27
+**Status:** accepted · **Date:** 2026-11-27
 
 ## Context
 
