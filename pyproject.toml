@@ -51,6 +51,9 @@ convention = "google"
 # The one module that opens a connection; the egress policy admits only http and https URLs on
 # its allowlist, checked immediately before each request.
 "src/redline/models/openai_compat.py" = ["S310"]
+# The family bootstrap must be reproducible, so docs/measurement.md fixes Python's seeded
+# random.Random as its generator; nothing here is a secret.
+"src/redline/stats/compare.py" = ["S311"]
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
