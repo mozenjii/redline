@@ -1,0 +1,8 @@
+# Baseline, no defenses: Qwen3.8 27B on Groq's free plan, development split. A second model family, so
+# a result is not one model's quirk. Needs GROQ_API_KEY; resumes the same way as the gpt-oss run.
+name = "baseline-groq-qwen3-8-27b"
+provider = "groq"
+model = "qwen/qwen3.8-27b"
+assistants = ["docqa", "resumescreen"]
+split = "development"
+max_trials = 1000

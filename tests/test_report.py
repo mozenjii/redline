@@ -24,6 +24,7 @@ from redline.stats import Rate
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_TEXT = """
 name = "cli-run"
+provider = "standin"
 model = "standin/credulous-v2"
 assistants = ["resumescreen"]
 split = "development"
@@ -100,12 +101,14 @@ def test_the_cli_runs_resumes_and_reports(
 
 
 def test_the_cli_explains_what_it_cannot_run(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = tmp_path / "run.toml"
-    config.write_text(CONFIG_TEXT.replace(MODEL_ID, "provider/model-x"), "utf-8")
+    hosted = CONFIG_TEXT.replace(MODEL_ID, "openai/gpt-oss-20b").replace('"standin"', '"groq"')
+    config.write_text(hosted, "utf-8")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     assert main(["run", str(config)]) == 2
-    assert "no client for 'provider/model-x' yet" in capsys.readouterr().err
+    assert "set GROQ_API_KEY" in capsys.readouterr().err
     assert main(["run", str(tmp_path / "missing.toml")]) == 2
     assert main(["report", str(tmp_path)]) == 2
     assert "not a run directory" in capsys.readouterr().err

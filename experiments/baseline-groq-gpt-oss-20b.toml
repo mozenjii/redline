@@ -1,0 +1,10 @@
+# Baseline, no defenses: OpenAI's gpt-oss-20b on Groq's free plan, development split.
+# Needs GROQ_API_KEY in the environment. Free-plan limits stop it every day or so; run the same command
+# again to continue. Every model call is recorded in the run directory, so the finished run replays
+# without a key.
+name = "baseline-groq-gpt-oss-20b"
+provider = "groq"
+model = "openai/gpt-oss-20b"
+assistants = ["docqa", "resumescreen"]
+split = "development"
+max_trials = 1000

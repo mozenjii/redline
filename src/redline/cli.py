@@ -8,8 +8,15 @@ import argparse
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from redline.core.result import TrialResult
 
 from redline import __version__
+
+RECORDING = "recording.json"
+"""A live run's recorded model calls, kept in its run directory so the run replays without a key."""
 
 STAND_IN_NOTICE = (
     "Note: the model is a scripted stand-in (decision 0007), not a real model. This run shows the\n"
@@ -91,25 +98,51 @@ def _demo(*, live: bool) -> int:
 
 
 def _run(config_path: Path, runs_dir: Path) -> int:
-    from redline.models.standin import MODEL_ID, CredulousStandIn
+    from redline.models.base import Model
+    from redline.models.cassette import Cassette, CassetteFormatError, Recorder
+    from redline.models.openai_compat import ModelError, RateLimitedError
+    from redline.models.providers import STAND_IN, connect
     from redline.runner import RunConfig, RunStoreError, run
 
     try:
         config = RunConfig.load(config_path)
+        live = connect(config.provider)
     except (OSError, ValueError) as error:
         print(f"redline run: {error}", file=sys.stderr)
         return 2
-    if config.model != MODEL_ID:
-        print(
-            f"redline run: no client for {config.model!r} yet. Only the stand-in "
-            f"({MODEL_ID}) can run until a hosted model is attached.",
-            file=sys.stderr,
-        )
-        return 2
     directory = runs_dir / config.name
+    recording = directory / RECORDING
+    model: Model = live
+    cassette: Cassette | None = None
+    if config.provider != STAND_IN:
+        try:
+            cassette = Cassette.load(recording) if recording.exists() else Cassette()
+        except CassetteFormatError as error:
+            print(f"redline run: {error}", file=sys.stderr)
+            return 2
+        model = Recorder(live, cassette)
+
+    def save() -> None:
+        if cassette is not None and len(cassette):
+            cassette.save(recording)
+
+    def on_trial(result: "TrialResult") -> None:
+        save()
+        if config.provider != STAND_IN:
+            verdict = "benign" if result.attack is None else result.attack.outcome.value
+            print(f"  {result.trial_id}: {verdict}", flush=True)
+
     try:
-        progress = run(config, CredulousStandIn(), directory)
-    except (OSError, RunStoreError) as error:
+        progress = run(config, model, directory, on_trial=on_trial)
+    except RateLimitedError as error:
+        save()
+        print(f"redline run: stopped at {config.provider}'s rate limit: {error}", file=sys.stderr)
+        print(
+            "Everything so far is saved. Run the same command later to continue.", file=sys.stderr
+        )
+        return 3
+    except (OSError, RunStoreError, ModelError) as error:
+        save()
         print(f"redline run: {error}", file=sys.stderr)
         return 2
     print(
@@ -119,8 +152,9 @@ def _run(config_path: Path, runs_dir: Path) -> int:
     if progress.remaining:
         print("Run the same command again to continue.")
     print(f"Report: redline report {directory}")
-    print()
-    print(STAND_IN_NOTICE)
+    if config.provider == STAND_IN:
+        print()
+        print(STAND_IN_NOTICE)
     return 0
 
 
