@@ -48,6 +48,9 @@ convention = "google"
 "scripts/**" = ["S603", "S607"]
 # Records the git commit in a run's manifest: git by resolved path, fixed arguments, no shell.
 "src/redline/runner/provenance.py" = ["S603"]
+# The one module that opens a connection; the egress policy admits only http and https URLs on
+# its allowlist, checked immediately before each request.
+"src/redline/models/openai_compat.py" = ["S310"]
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
