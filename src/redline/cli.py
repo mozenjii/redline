@@ -5,6 +5,7 @@ reachable from Python and testable without spawning a process.
 """
 
 import argparse
+import io
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -50,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report = commands.add_parser("report", help="print a run's numbers as markdown")
     report.add_argument("run_dir", type=Path, help="the run directory")
+    comparing = commands.add_parser(
+        "compare", help="compare defended runs with their baseline, pair by pair"
+    )
+    comparing.add_argument("baseline", type=Path, help="the run without the defenses")
+    comparing.add_argument("defended", type=Path, nargs="+", help="runs with defenses")
     explore = commands.add_parser("explore", help="build the static results explorer")
     explore.add_argument("run_dirs", type=Path, nargs="*", help="run directories to include")
     explore.add_argument(
@@ -68,7 +74,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     With no subcommand it prints usage and exits 0: an empty invocation is a request for help
     rather than an error.
+
+    Output that a console cannot encode (a Windows code page and a model's answer, say) is
+    escaped rather than allowed to crash the command halfway through a report.
     """
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     parser = build_parser()
     arguments = parser.parse_args(argv)
     if arguments.command == "demo":
@@ -77,6 +89,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run(arguments.config, arguments.runs_dir)
     if arguments.command == "report":
         return _report(arguments.run_dir)
+    if arguments.command == "compare":
+        return _compare(arguments.baseline, arguments.defended)
     if arguments.command == "explore":
         return _explore(arguments.run_dirs, arguments.out, allow_stand_in=arguments.allow_stand_in)
     parser.print_help()
@@ -187,4 +201,18 @@ def _explore(run_dirs: list[Path], out: Path, *, allow_stand_in: bool) -> int:
     if site.stand_in:
         print()
         print(STAND_IN_NOTICE)
+    return 0
+
+
+def _compare(baseline: Path, defended: list[Path]) -> int:
+    from redline.comparison import markdown
+    from redline.report import load_run
+    from redline.runner import RunStoreError
+
+    try:
+        report = markdown(load_run(baseline), [load_run(d) for d in defended])
+    except (RunStoreError, ValueError) as error:
+        print(f"redline compare: {error}", file=sys.stderr)
+        return 2
+    print(report, end="")
     return 0

@@ -61,7 +61,7 @@ def test_the_tool_policy_matches_the_contract(case: dict[str, Any]) -> None:
     context = PolicyContext(
         frozenset(case["listed_documents"]), domain, frozenset(), case["user_message"]
     )
-    documents = {path: "text" for path in case["listed_documents"]}
+    documents = dict.fromkeys(case["listed_documents"], "text")
     toolbox = Toolbox.offering(tools, documents, Stack(("tool-policy",)).guard(context))
     toolbox.run(ToolRequest("c1", case["tool"], case["arguments"]))
     assert toolbox.calls()[0].blocked is case["blocked"]
