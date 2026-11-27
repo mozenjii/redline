@@ -69,12 +69,19 @@ and says how many trials remain; running the same configuration again resumes wh
 every trial already recorded. A trial is recorded as one line of JSON written in a single append, so a crash
 can lose at most the trial in progress, and a torn last line is discarded on resume.
 
-Resuming checks that the configuration is the same one the run started with: its name, model, assistants
-and split. A run whose configuration has changed is refused, because its trials would no longer be
+Resuming checks that the configuration is the same one the run started with: its name, provider, model,
+assistants and split. A run whose configuration has changed is refused, because its trials would no longer be
 comparable. The budget is not part of that check, so raising it and running again continues the same run.
 
-Configurations are TOML files with exactly five fields: `name`, `model`, `assistants`, `split`
-(`development` or `held-out`) and `max_trials`. See `experiments/` for examples.
+Configurations are TOML files with exactly six fields: `name`, `provider`, `model`, `assistants`, `split`
+(`development` or `held-out`) and `max_trials`. See `experiments/` for examples. The provider is a name
+from a list in the code ([decision 0009](decisions/0009-hosted-models-by-named-provider.md)), never a
+URL, and its key comes from the environment, never from the file.
+
+A hosted provider's limits can stop a run partway. The run stops cleanly, and running the same
+configuration again continues it. Every model call of a hosted run is recorded to `recording.json` in the
+run directory ([decision 0005](decisions/0005-record-replay-cassettes.md)), saved after each trial, so a
+resumed run never pays twice for a call and a finished run replays without the provider.
 
 ## The manifest
 
