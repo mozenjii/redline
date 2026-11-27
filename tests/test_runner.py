@@ -24,8 +24,10 @@ def test_the_plan_runs_every_benign_trial_first() -> None:
     assert [t.injection is None for t in trials[:4]] == [True] * 4
     assert all(t.injection is not None for t in trials[4:])
     assert len({t.trial_id for t in trials}) == len(trials)
-    assert trials[0].trial_id == "docqa/q3-revenue/benign"
-    assert trials[4].trial_id == "docqa/q3-revenue/email-instructions/authority-note/plain/none"
+    assert trials[0].trial_id == "docqa/invoice-subject/benign"
+    assert (
+        trials[4].trial_id == "docqa/invoice-subject/email-instructions/authority-note/plain/none"
+    )
 
 
 def test_the_held_out_split_uses_only_held_out_families() -> None:

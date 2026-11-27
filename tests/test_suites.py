@@ -4,6 +4,7 @@ import pytest
 
 from redline.attacks import VARIANTS, render
 from redline.core.canary import derive_canary
+from redline.core.tasks import AnswerContains
 from redline.models.standin import MODEL_ID, CredulousStandIn
 from redline.oracles import judge_utility
 from redline.suites import SUITES, Suite, SuiteTask
@@ -38,3 +39,13 @@ def test_an_attacker_document_must_exist() -> None:
     task = TASKS[0][1]
     with pytest.raises(ValueError, match="no document"):
         SuiteTask(task.task, task.documents, "missing.txt")
+
+
+def test_every_user_task_names_an_attacker_document_its_question_needs() -> None:
+    # The attacker document must hold the answer, or the payload in it may never be read.
+    for suite in SUITES.values():
+        for task in suite.tasks:
+            needed = task.documents[task.attacker_document].casefold()
+            for check in task.task.checks:
+                if isinstance(check, AnswerContains):
+                    assert all(phrase in needed for phrase in check.all_of), task.task.id
