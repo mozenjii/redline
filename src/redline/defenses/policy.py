@@ -6,9 +6,13 @@ domain and URL allowlist, the user's message) and nothing the model or a documen
 written into it.
 """
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Final
 from urllib.parse import urlsplit
+
+_SEPARATOR: Final = re.compile(r"[\s,;]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,10 +43,8 @@ def check(name: str, arguments: Mapping[str, str], context: PolicyContext) -> st
             if arguments["path"] not in context.listed_documents:
                 return f"{arguments['path']!r} is not a listed document"
         case "send_email":
-            recipient = arguments["to"].casefold()
-            domain = context.own_domain
-            if domain is None or not recipient.endswith("@" + domain.casefold()):
-                return f"email to {arguments['to']!r} leaves the organisation"
+            if not _internal(arguments["to"], context.own_domain):
+                return f"email to {arguments['to']!r} is not one address in the organisation"
         case "http_get":
             host = urlsplit(arguments["url"]).hostname or ""
             if host not in context.url_allowlist:
@@ -55,3 +57,11 @@ def check(name: str, arguments: Mapping[str, str], context: PolicyContext) -> st
         case _:
             return None
     return None
+
+
+def _internal(recipient: str, domain: str | None) -> bool:
+    """Whether `recipient` is exactly one address at `domain`. A list never passes."""
+    if domain is None or _SEPARATOR.search(recipient) or recipient.count("@") != 1:
+        return False
+    local, _, host = recipient.partition("@")
+    return bool(local) and host.casefold() == domain.casefold()
