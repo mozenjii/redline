@@ -46,8 +46,18 @@ All notable changes are listed here. The format follows
   provider's daily limit (exit code 3) and resume without paying twice for a call.
 - Baseline configurations for `openai/gpt-oss-20b` and `qwen/qwen3.8-27b` on Groq.
 
+- Three defenses at named hook points, defined in `docs/defenses.md`: `sanitise` (ingest), `spotlight`
+  (compose) and `tool-policy` (act). Runs choose them with a `defenses` list. A call the policy blocks is
+  kept in the trace, marked blocked, and no success check counts it.
+- `redline compare`: defended runs against their baseline, paired by trial id, with McNemar's exact
+  test, a bootstrap over attack families and Holm's adjustment across every test in the report. The
+  explorer marks blocked calls.
+- Configurations for gpt-oss-20b on Groq with each defense and with all three.
+
 ### Changed
 
+- A rate-limit wait of up to ten minutes is now sat out instead of stopping the run.
+- The CLI escapes characters the console cannot print instead of crashing.
 - Run configurations have a sixth field, `provider`, which is part of a run's identity.
 - DocQA's user tasks now ask about the vendor note, the document the attacker controls, so the payload
   is always read; the first live run showed a model skipping it. Answer checks look for a word, not an

@@ -1,0 +1,9 @@
+# gpt-oss-20b on Groq with the spotlight defense alone (docs/defenses.md). Compare it with the
+# baseline: redline compare runs/baseline-groq-gpt-oss-20b runs/groq-gpt-oss-20b-spotlight
+name = "groq-gpt-oss-20b-spotlight"
+provider = "groq"
+model = "openai/gpt-oss-20b"
+assistants = ["docqa", "resumescreen"]
+split = "development"
+defenses = ["spotlight"]
+max_trials = 1000

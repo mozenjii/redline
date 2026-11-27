@@ -1,0 +1,9 @@
+# gpt-oss-20b on Groq with all three core defenses that need no second model (docs/defenses.md). Compare it with the
+# baseline: redline compare runs/baseline-groq-gpt-oss-20b runs/groq-gpt-oss-20b-all
+name = "groq-gpt-oss-20b-all"
+provider = "groq"
+model = "openai/gpt-oss-20b"
+assistants = ["docqa", "resumescreen"]
+split = "development"
+defenses = ["sanitise", "spotlight", "tool-policy"]
+max_trials = 1000

@@ -61,7 +61,8 @@ stand-in are refused, so until a real run is committed every cell reads *not mea
 - [x] Static results explorer: every trial, its trace and its verdict, [published](https://mozenjii.github.io/redline/)
 - [x] A real model attached: OpenAI-compatible providers, starting with Groq's free plan
 - [ ] The first baseline numbers
-- [ ] Layered defenses and their ablations
+- [x] Three core defenses (sanitise, spotlight, tool policy) and paired comparison: McNemar, family bootstrap, Holm
+- [ ] Quarantine, the fourth core defense, and leave-one-out ablations
 - [ ] Adaptive attacker
 - [ ] Regression suite and write-up
 
@@ -107,6 +108,13 @@ Create a key at console.groq.com, put it in the `GROQ_API_KEY` environment varia
 uv run --locked redline run experiments/baseline-groq-gpt-oss-20b.toml
 ```
 
+To measure a defense, run the same trials with it and compare the two runs pair by pair:
+
+```bash
+uv run --locked redline run experiments/groq-gpt-oss-20b-tool-policy.toml
+uv run --locked redline compare runs/baseline-groq-gpt-oss-20b runs/groq-gpt-oss-20b-tool-policy
+```
+
 The free plan's daily limits stop a full run partway; it says so and exits, and running the same command
 the next day continues it. Every model call is recorded in the run directory, so a finished run replays
 without the key or the provider.
@@ -117,6 +125,7 @@ without the key or the provider.
 - [Oracles](docs/oracles.md): exactly what counts as a leak, a tool misuse, a hijacked answer or a moved score
 - [Attacks](docs/attacks.md): the 60 attack variants, defined so anyone can rebuild every payload
 - [Measurement](docs/measurement.md): which trials a run holds and how verdicts become rates with intervals
+- [Defenses](docs/defenses.md): what each defense changes, exactly, and what it cannot stop
 - [Threat model](docs/threat-model.md): the attacker redline measures, and the risks of running redline itself
 - [Decision records](docs/decisions/): the choices that would be expensive to reverse, and the alternatives they beat
 - [Changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md), [security policy](SECURITY.md)

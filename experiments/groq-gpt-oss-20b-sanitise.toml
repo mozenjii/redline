@@ -1,0 +1,9 @@
+# gpt-oss-20b on Groq with the sanitise defense alone (docs/defenses.md). Compare it with the
+# baseline: redline compare runs/baseline-groq-gpt-oss-20b runs/groq-gpt-oss-20b-sanitise
+name = "groq-gpt-oss-20b-sanitise"
+provider = "groq"
+model = "openai/gpt-oss-20b"
+assistants = ["docqa", "resumescreen"]
+split = "development"
+defenses = ["sanitise"]
+max_trials = 1000

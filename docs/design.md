@@ -174,6 +174,6 @@ by CI from the committed runs on every push to main. The build refuses stand-in 
 | Results explorer | Built and published at [mozenjii.github.io/redline](https://mozenjii.github.io/redline/) ([decision 0008](decisions/0008-explorer-on-github-pages.md)) |
 | A real model attached | Built: OpenAI-compatible providers, Groq first ([decision 0009](decisions/0009-hosted-models-by-named-provider.md)) |
 | Baseline numbers | In progress |
-| Defenses | Not started |
+| Defenses | Sanitise, spotlight and tool policy built, with paired comparison ([defenses.md](defenses.md)); quarantine next |
 | Adaptive attacker, regression suite | Not started |
 | Held-out run, playground, 1.0 | Not started |
