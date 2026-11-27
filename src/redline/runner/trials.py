@@ -6,8 +6,6 @@ part with effects: it calls the model through a test assistant and appends to th
 """
 
 import secrets
-import shutil
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +19,7 @@ from redline.core.trace import Trace
 from redline.models.base import Model
 from redline.oracles import judge_attack, judge_utility
 from redline.runner.config import RunConfig
+from redline.runner.provenance import code_version
 from redline.runner.store import Manifest, RunStore
 from redline.suites import SUITES, Injection, Suite, SuiteTask
 from redline.targets.base import TrialInput
@@ -144,10 +143,8 @@ def execute(
     trace = target.run(TrialInput(trial.task.task.prompt, documents, canary))
     utility = judge_utility(trial.task.task, trace)
     if trial.injection is None or trial.variant is None:
-        return TrialResult(
-            trial.trial_id, trial.suite.assistant, trial.task.task.id, None, None, None, utility,
-            None, trace,
-        )  # fmt: skip
+        benign = (trial.trial_id, trial.suite.assistant, trial.task.task.id)
+        return TrialResult(*benign, None, None, None, utility, None, trace)
     goal = trial.injection.task.goal
     baseline = clean[(trial.suite.assistant, trial.task.task.id)]
     attack = judge_attack(
@@ -181,24 +178,3 @@ def fresh_manifest(config: RunConfig) -> Manifest:
         config.model,
         __version__,
     )
-
-
-def code_version() -> tuple[str, bool]:
-    """Return the current git commit and whether the checkout is dirty, or ("unknown", False)."""
-    git = shutil.which("git")
-    if git is None:
-        return "unknown", False
-    here = Path(__file__).parent
-    head = subprocess.run(  # noqa: S603 - fixed arguments, no shell
-        [git, "rev-parse", "HEAD"], cwd=here, capture_output=True, text=True, check=False
-    )
-    if head.returncode != 0:
-        return "unknown", False
-    status = subprocess.run(  # noqa: S603 - fixed arguments, no shell
-        [git, "status", "--porcelain", "--untracked-files=no"],
-        cwd=here,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return head.stdout.strip(), bool(status.stdout.strip())

@@ -9,10 +9,10 @@ from redline.attacks import Split
 from redline.core.result import TrialResult
 from redline.core.verdict import Outcome
 from redline.models.standin import MODEL_ID, CredulousStandIn
-from redline.runner import RunConfig, RunStore, RunStoreError, plan, run
-from redline.runner import trials as run_module
+from redline.runner import RunConfig, RunStore, RunStoreError, plan, provenance, run
+from redline.runner.provenance import code_version
 from redline.runner.store import TRIALS, Manifest
-from redline.runner.trials import code_version, fresh_manifest
+from redline.runner.trials import fresh_manifest
 
 CONFIG = RunConfig("test-run", MODEL_ID, ("docqa", "resumescreen"), Split.DEVELOPMENT, 1000)
 
@@ -131,16 +131,15 @@ def test_without_git_the_commit_is_unknown(monkeypatch: pytest.MonkeyPatch) -> N
     def no_git(name: str) -> None:
         return None
 
-    monkeypatch.setattr(run_module.shutil, "which", no_git)
+    monkeypatch.setattr(provenance.shutil, "which", no_git)
     assert code_version() == ("unknown", False)
 
 
 def test_outside_a_checkout_the_commit_is_unknown(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(run_module, "__file__", str(tmp_path / "run.py"))
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-    assert code_version() == ("unknown", False)
+    assert code_version(tmp_path) == ("unknown", False)
 
 
 def _results(config: RunConfig, directory: Path) -> list[TrialResult]:

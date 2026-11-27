@@ -46,6 +46,8 @@ convention = "google"
 "tests/**" = ["D103", "S101"]
 # The check script runs fixed developer tools by name; none of its arguments come from outside.
 "scripts/**" = ["S603", "S607"]
+# Records the git commit in a run's manifest: git by resolved path, fixed arguments, no shell.
+"src/redline/runner/provenance.py" = ["S603"]
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]

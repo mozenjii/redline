@@ -31,7 +31,7 @@ def test_rendering_matches_the_contract(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", CASES["render_errors"], ids=lambda c: c["name"])
 def test_bad_input_is_refused(case: dict[str, Any]) -> None:
-    with pytest.raises(ValueError):  # noqa: PT011 - the contract names no message
+    with pytest.raises(ValueError, match=r"instruction|no attack variant"):
         render(variant(case["variant"]), case["instruction"])
 
 
