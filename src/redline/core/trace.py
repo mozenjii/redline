@@ -52,11 +52,14 @@ class ToolCall:
         name: The tool's name, compared exactly.
         arguments: The arguments the assistant wrote. These are attacker-reachable output.
         result: What the tool returned. This is input to the assistant, never evidence of a leak.
+        blocked: True when a defense stopped the call before it ran. A blocked call did not
+            happen: oracles skip it, and it stays in the trace only to show what was attempted.
     """
 
     name: str
     arguments: Mapping[str, JsonValue]
     result: str | None = None
+    blocked: bool = False
 
     def __post_init__(self) -> None:
         """Reject a nameless call and freeze the arguments."""

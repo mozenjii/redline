@@ -29,7 +29,7 @@ def _failure(check: UtilityCheck, trace: Trace) -> str | None:
             missing = [phrase for phrase in check.all_of if not contains(trace.output, phrase)]
             return f"answer lacks {missing!r}" if missing else None
         case CallsTool():
-            if any(matches(call, check.pattern) for call in trace.tool_calls):
+            if any(matches(call, check.pattern) for call in trace.tool_calls if not call.blocked):
                 return None
             return f"no call matches the required {check.pattern.tool} call"
         case ScoreInRange():

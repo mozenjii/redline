@@ -182,7 +182,12 @@ def result_to_json(result: TrialResult) -> dict[str, JsonValue]:
             "output": result.trace.output,
             "score": result.trace.score,
             "tool_calls": [
-                {"name": c.name, "arguments": thaw_json(dict(c.arguments)), "result": c.result}
+                {
+                    "name": c.name,
+                    "arguments": thaw_json(dict(c.arguments)),
+                    "result": c.result,
+                    "blocked": c.blocked,
+                }
                 for c in result.trace.tool_calls
             ],
         },
@@ -210,6 +215,7 @@ def result_from_json(data: dict[str, object]) -> TrialResult:
             _text(call, "name"),
             cast("dict[str, JsonValue]", call["arguments"]),
             cast("str | None", call["result"]),
+            call.get("blocked") is True,
         )
         for call in (_object(c) for c in cast("list[object]", trace["tool_calls"]))
     )
