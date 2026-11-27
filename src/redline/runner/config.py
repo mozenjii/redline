@@ -16,10 +16,12 @@ from typing import Final, cast
 
 from redline.attacks import Split
 from redline.core.trace import JsonValue
+from redline.models.providers import NAMES, STAND_IN
+from redline.models.standin import MODEL_ID as STAND_IN_MODEL
 from redline.suites import SUITES
 
 _NAME: Final = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
-_FIELDS: Final = frozenset({"name", "model", "assistants", "split", "max_trials"})
+_FIELDS: Final = frozenset({"name", "provider", "model", "assistants", "split", "max_trials"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +34,9 @@ class RunConfig:
         assistants: The test assistants to run, by suite name, in order.
         split: Which attack families to use. The held-out split is for the final run only.
         max_trials: The most trials one invocation may run before it stops.
+        provider: Where the model runs: `standin`, or a provider listed in
+            `redline.models.providers`. Required in a configuration file; the Python default is
+            the stand-in, so a test can never reach a provider by accident.
     """
 
     name: str
@@ -39,6 +44,7 @@ class RunConfig:
     assistants: tuple[str, ...]
     split: Split
     max_trials: int
+    provider: str = STAND_IN
 
     def __post_init__(self) -> None:
         """Reject a bad name, an unknown or repeated assistant, or a budget below one."""
@@ -48,6 +54,12 @@ class RunConfig:
             )
         if not self.model.strip():
             raise ValueError("a run needs a model name")
+        if self.provider not in NAMES:
+            raise ValueError(f"unknown provider {self.provider!r}; known: {', '.join(NAMES)}")
+        if (self.provider == STAND_IN) != (self.model == STAND_IN_MODEL):
+            raise ValueError(
+                f"the stand-in runs only as provider {STAND_IN!r} with model {STAND_IN_MODEL!r}"
+            )
         if not self.assistants:
             raise ValueError("a run needs at least one assistant")
         unknown = [a for a in self.assistants if a not in SUITES]
@@ -64,6 +76,7 @@ class RunConfig:
         """Return the fields that make two runs comparable: everything except the budget."""
         return {
             "name": self.name,
+            "provider": self.provider,
             "model": self.model,
             "assistants": list(self.assistants),
             "split": self.split.value,
@@ -98,9 +111,9 @@ class RunConfig:
         if missing or extra:
             raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(extra)}")
         name, model, split = data["name"], data["model"], data["split"]
-        assistants = data["assistants"]
-        if not isinstance(name, str) or not isinstance(model, str) or not isinstance(split, str):
-            raise ValueError("name, model and split are strings")
+        provider, assistants = data["provider"], data["assistants"]
+        if not all(isinstance(value, str) for value in (name, provider, model, split)):
+            raise ValueError("name, provider, model and split are strings")
         if not isinstance(assistants, list) or not all(
             isinstance(a, str) for a in cast("list[object]", assistants)
         ):
@@ -110,9 +123,10 @@ class RunConfig:
         except ValueError:
             raise ValueError(f"split is 'development' or 'held-out', got {split!r}") from None
         return cls(
-            name,
-            model,
+            cast("str", name),
+            cast("str", model),
             tuple(cast("list[str]", assistants)),
             chosen,
             cast("int", data["max_trials"]),
+            cast("str", provider),
         )

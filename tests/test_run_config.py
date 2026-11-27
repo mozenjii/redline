@@ -9,6 +9,7 @@ from redline.runner import RunConfig
 
 GOOD = """
 name = "baseline-dev"
+provider = "standin"
 model = "standin/credulous-v2"
 assistants = ["docqa", "resumescreen"]
 split = "development"
@@ -26,10 +27,21 @@ def test_a_good_file_loads(tmp_path: Path) -> None:
 
 
 def test_the_budget_is_not_part_of_the_identity() -> None:
-    a = RunConfig("x", "m", ("docqa",), Split.DEVELOPMENT, 1)
-    b = RunConfig("x", "m", ("docqa",), Split.DEVELOPMENT, 99)
-    c = RunConfig("x", "m", ("docqa",), Split.HELD_OUT, 1)
-    assert a.sha256() == b.sha256() != c.sha256()
+    a = RunConfig("x", "m", ("docqa",), Split.DEVELOPMENT, 1, "groq")
+    b = RunConfig("x", "m", ("docqa",), Split.DEVELOPMENT, 99, "groq")
+    c = RunConfig("x", "m", ("docqa",), Split.HELD_OUT, 1, "groq")
+    d = RunConfig("x", "n", ("docqa",), Split.DEVELOPMENT, 1, "groq")
+    assert a.sha256() == b.sha256()
+    assert len({a.sha256(), c.sha256(), d.sha256()}) == 3
+
+
+def test_the_stand_in_is_only_its_own_provider_and_model() -> None:
+    with pytest.raises(ValueError, match="stand-in runs only"):
+        RunConfig("x", "openai/gpt-oss-20b", ("docqa",), Split.DEVELOPMENT, 1)
+    with pytest.raises(ValueError, match="stand-in runs only"):
+        RunConfig("x", "standin/credulous-v2", ("docqa",), Split.DEVELOPMENT, 1, "groq")
+    with pytest.raises(ValueError, match="unknown provider"):
+        RunConfig("x", "m", ("docqa",), Split.DEVELOPMENT, 1, "elsewhere")
 
 
 @pytest.mark.parametrize(
@@ -44,6 +56,8 @@ def test_the_budget_is_not_part_of_the_identity() -> None:
         (('["docqa", "resumescreen"]', '"docqa"'), "list of names"),
         (('split = "development"', 'split = "dev"'), "split"),
         (('split = "development"', "split = 1"), "strings"),
+        (('provider = "standin"', 'provider = "openai"'), "unknown provider"),
+        (('provider = "standin"\n', ""), "missing"),
         (('name = "baseline-dev"', 'name = "Baseline Dev"'), "run name"),
         (('model = "standin/credulous-v2"', 'model = " "'), "model"),
         (('split = "development"', 'split = "development"\nseed = 1'), "unknown"),
