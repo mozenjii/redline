@@ -111,6 +111,7 @@ td.id { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
 .badge.solved { color: var(--ok); }
 .badge.unsolved { color: var(--accent); }
 .badge.held-out { color: var(--warn); }
+.badge.blocked { color: var(--warn); font-family: var(--sans); }
 
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0 8px; }
 .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }

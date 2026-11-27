@@ -246,7 +246,7 @@ async function trialView(runName, trialId) {
     h("h2", {}, "What the assistant did"),
   ];
   const steps = trial.trace.tool_calls.map((call) => h("li", {},
-    h("div", { class: "call" }, call.name),
+    h("div", { class: "call" }, call.name, call.blocked ? [" ", h("span", { class: "badge blocked" }, "blocked by a defense")] : null),
     h("dl", { class: "args" }, Object.entries(call.arguments).flatMap(([key, value]) => [
       h("dt", {}, key), h("dd", {}, textBlock(typeof value === "string" ? value : JSON.stringify(value))),
     ])),
