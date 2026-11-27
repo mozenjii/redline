@@ -70,11 +70,12 @@ every trial already recorded. A trial is recorded as one line of JSON written in
 can lose at most the trial in progress, and a torn last line is discarded on resume.
 
 Resuming checks that the configuration is the same one the run started with: its name, provider, model,
-assistants and split. A run whose configuration has changed is refused, because its trials would no longer be
+assistants, split and defenses. A run whose configuration has changed is refused, because its trials would no longer be
 comparable. The budget is not part of that check, so raising it and running again continues the same run.
 
-Configurations are TOML files with exactly six fields: `name`, `provider`, `model`, `assistants`, `split`
-(`development` or `held-out`) and `max_trials`. See `experiments/` for examples. The provider is a name
+Configurations are TOML files with exactly seven fields: `name`, `provider`, `model`, `assistants`,
+`split` (`development` or `held-out`), `defenses` (a list, empty for none; see [defenses.md](defenses.md))
+and `max_trials`. See `experiments/` for examples. The provider is a name
 from a list in the code ([decision 0009](decisions/0009-hosted-models-by-named-provider.md)), never a
 URL, and its key comes from the environment, never from the file.
 
@@ -96,6 +97,65 @@ Each run directory holds a manifest written when the run starts:
 | `code_dirty` | Whether that checkout had uncommitted changes |
 | `model` | The model's name as sent in every request |
 | `redline_version` | The package version |
+
+## Comparing two runs
+
+A defense is judged by running the same trials with and without it and comparing them pair by pair
+(decision 0004). Two runs can be compared only when their provider, model, assistants and split are the
+same; they differ in their defenses and their name. Anything else is an error.
+
+**Pairing.** Trials are paired by trial id, within one assistant. A trial id present in only one of the
+runs is left out and counted as unpaired.
+
+**Attack success.** Only attacked pairs where both verdicts are achieved or not achieved are used;
+a pair with an undetermined verdict on either side is left out and counted. Of the pairs used:
+
+- *b* is the number achieved without the defense and not achieved with it (the defense helped);
+- *c* is the number not achieved without it and achieved with it (the defense hurt);
+- the difference is (achieved with) − (achieved without), divided by the number of pairs used. A negative
+  difference means the defense lowered the attack success rate. With no pairs used there is no
+  difference and no test.
+
+**Usefulness.** The same counts are taken on whether the user's task was solved, separately for benign
+pairs and for attacked pairs. Here *b* is solved without the defense and not solved with it, *c* the
+reverse, and the difference is (solved with) − (solved without), over all pairs of that kind.
+
+### McNemar's exact test
+
+For *b* and *c* as above, with *n* = *b* + *c* and *k* = min(*b*, *c*):
+
+```
+p = min(1, 2 × Σ_{i=0..k} C(n, i) / 2ⁿ)
+```
+
+With *n* = 0 the p-value is 1. The test only looks at pairs that changed, which is what makes it paired.
+
+### Bootstrap interval over attack families
+
+Variants of one family are not independent, so the 95% interval on the attack-success difference
+resamples whole families, not trials. Exactly:
+
+1. Take the attack families present among the pairs used, sorted by name. Call their number *F*.
+2. Create a generator as Python's `random.Random(seed)`, where `seed` is 2026 unless stated otherwise.
+3. Repeat *B* = 2000 times: draw *F* families with replacement, each as `families[rng.randrange(F)]`, in
+   order; pool the pairs of every drawn family (a family drawn twice contributes its pairs twice); compute
+   the difference over the pooled pairs.
+4. Sort the *B* differences. The interval is the value at index ⌊0.025 × *B*⌋ and the value at index
+   ⌈0.975 × *B*⌉ − 1, counting from zero: indices 50 and 1949.
+
+With no pairs used there is no interval. With a single family the interval is that family's difference at
+both ends. With few families the interval is wide and honest about it: the development split has three.
+
+### Several comparisons at once
+
+Comparing several defended runs against one baseline makes several tests. Their p-values are adjusted with
+Holm's method across every comparison in one report, attack success and usefulness alike:
+
+1. Sort the *m* p-values in ascending order: *p*₁ ≤ … ≤ *p*ₘ.
+2. The adjusted value of the *i*-th is max over *j* ≤ *i* of min(1, (*m* − *j* + 1) × *p*ⱼ).
+3. Each adjusted value goes back to its original position. Ties keep their original order.
+
+A comparison is reported as significant when its adjusted p-value is at most 0.05.
 
 ## What gets published
 
