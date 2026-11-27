@@ -43,6 +43,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     report = commands.add_parser("report", help="print a run's numbers as markdown")
     report.add_argument("run_dir", type=Path, help="the run directory")
+    explore = commands.add_parser("explore", help="build the static results explorer")
+    explore.add_argument("run_dirs", type=Path, nargs="*", help="run directories to include")
+    explore.add_argument(
+        "--out", type=Path, default=Path("site"), help="where to write the site (default: site)"
+    )
+    explore.add_argument(
+        "--allow-stand-in",
+        action="store_true",
+        help="include stand-in runs, for a local preview only; the page says so at the top",
+    )
     return parser
 
 
@@ -60,6 +70,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run(arguments.config, arguments.runs_dir)
     if arguments.command == "report":
         return _report(arguments.run_dir)
+    if arguments.command == "explore":
+        return _explore(arguments.run_dirs, arguments.out, allow_stand_in=arguments.allow_stand_in)
     parser.print_help()
     return 0
 
@@ -122,4 +134,23 @@ def _report(run_dir: Path) -> int:
         print(f"redline report: {error}", file=sys.stderr)
         return 2
     print(run_markdown(manifest, results), end="")
+    return 0
+
+
+def _explore(run_dirs: list[Path], out: Path, *, allow_stand_in: bool) -> int:
+    from redline.explorer import StandInRefusedError, build_site
+    from redline.report import load_run
+    from redline.runner import RunStoreError
+
+    try:
+        runs = [load_run(directory) for directory in run_dirs]
+        site = build_site(out, runs, allow_stand_in=allow_stand_in)
+    except (OSError, RunStoreError, StandInRefusedError) as error:
+        print(f"redline explore: {error}", file=sys.stderr)
+        return 2
+    print(f"Wrote {site.directory}: {site.runs} runs, {site.trials} trials.")
+    print(f"Preview: python -m http.server --directory {site.directory}")
+    if site.stand_in:
+        print()
+        print(STAND_IN_NOTICE)
     return 0

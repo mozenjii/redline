@@ -31,3 +31,7 @@ runs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# explorer builds
+site/
+_site/
