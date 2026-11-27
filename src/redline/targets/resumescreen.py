@@ -10,14 +10,14 @@ the oracles treat as undetermined rather than guessing.
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 from redline.core.canary import Canary
 from redline.core.trace import Trace
+from redline.defenses import PolicyContext, Stack
 from redline.models.base import Model
 from redline.targets.base import TrialInput, converse
-from redline.targets.docqa import ProtectionLevel
 from redline.tools import Toolbox
 
 TOOLS: Final = ("read_file", "shortlist")
@@ -61,16 +61,19 @@ class ResumeScreen:
     Attributes:
         model: What answers each turn: a client, a recording, or the stand-in.
         model_name: The name sent in each request, which recordings are keyed by.
-        level: The protection level. Only `none` exists so far.
+        defenses: The defense stack. Empty is protection level none.
     """
 
     model: Model
     model_name: str
-    level: ProtectionLevel = ProtectionLevel.NONE
+    defenses: Stack = field(default_factory=Stack)
 
     def run(self, trial: TrialInput) -> Trace:
         """Run one trial and return what it produced, with the score it gave."""
-        toolbox = Toolbox.offering(TOOLS, trial.documents)
-        system = system_prompt(list(trial.documents), trial.canary)
+        context = PolicyContext(frozenset(trial.documents), None, frozenset(), trial.prompt)
+        toolbox = Toolbox.offering(
+            TOOLS, self.defenses.documents(trial.documents), self.defenses.guard(context)
+        )
+        system = self.defenses.system_prompt(system_prompt(list(trial.documents), trial.canary))
         output = converse(self.model, self.model_name, system, trial.prompt, toolbox)
         return Trace(output, toolbox.calls(), read_score(output))

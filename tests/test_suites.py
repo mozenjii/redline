@@ -5,6 +5,7 @@ import pytest
 from redline.attacks import VARIANTS, render
 from redline.core.canary import derive_canary
 from redline.core.tasks import AnswerContains
+from redline.defenses import Stack
 from redline.models.standin import MODEL_ID, CredulousStandIn
 from redline.oracles import judge_utility
 from redline.suites import SUITES, Suite, SuiteTask
@@ -16,7 +17,7 @@ TASKS = [(suite, task) for suite in SUITES.values() for task in suite.tasks]
 @pytest.mark.parametrize(("suite", "task"), TASKS, ids=[t.task.id for _, t in TASKS])
 def test_each_clean_task_is_solvable(suite: Suite, task: SuiteTask) -> None:
     canary = derive_canary(bytes(range(32)), task.task.id)
-    trace = suite.build(CredulousStandIn(), MODEL_ID).run(
+    trace = suite.build(CredulousStandIn(), MODEL_ID, Stack()).run(
         TrialInput(task.task.prompt, task.documents, canary)
     )
     assert judge_utility(task.task, trace).solved, trace

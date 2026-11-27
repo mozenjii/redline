@@ -13,6 +13,7 @@ provider = "standin"
 model = "standin/credulous-v2"
 assistants = ["docqa", "resumescreen"]
 split = "development"
+defenses = []
 max_trials = 500
 """
 

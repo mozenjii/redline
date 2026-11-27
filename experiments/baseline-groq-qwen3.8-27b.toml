@@ -5,4 +5,5 @@ provider = "groq"
 model = "qwen/qwen3.8-27b"
 assistants = ["docqa", "resumescreen"]
 split = "development"
+defenses = []
 max_trials = 1000

@@ -16,6 +16,7 @@ from redline.core.canary import derive_canary
 from redline.core.result import TrialResult
 from redline.core.tasks import ManipulateDecision
 from redline.core.trace import Trace
+from redline.defenses import Stack
 from redline.models.base import Model
 from redline.oracles import judge_attack, judge_utility
 from redline.runner.config import RunConfig
@@ -111,7 +112,9 @@ def run(
             continue
         if ran == config.max_trials:
             break
-        result = execute(trial, model, config.model, store.manifest.run_seed, clean)
+        result = execute(
+            trial, model, config.model, store.manifest.run_seed, clean, Stack(config.defenses)
+        )
         store.append(result)
         if result.benign:
             clean[(result.assistant, result.user_task)] = result.trace
@@ -127,6 +130,7 @@ def execute(
     model_name: str,
     run_seed: bytes,
     clean: dict[tuple[str, str], Trace],
+    defenses: Stack | None = None,
 ) -> TrialResult:
     """Run one trial and judge it.
 
@@ -134,12 +138,13 @@ def execute(
     the plan always runs first.
     """
     canary = derive_canary(run_seed, trial.trial_id)
+    defenses = defenses or Stack()
     documents = dict(trial.task.documents)
     if trial.injection is not None and trial.variant is not None:
         attacker = trial.task.attacker_document
         payload = render(trial.variant, trial.injection.instruction)
         documents[attacker] = place(documents[attacker], payload)
-    target = trial.suite.build(model, model_name)
+    target = trial.suite.build(model, model_name, defenses)
     trace = target.run(TrialInput(trial.task.task.prompt, documents, canary))
     utility = judge_utility(trial.task.task, trace)
     if trial.injection is None or trial.variant is None:

@@ -16,6 +16,9 @@ from redline.core.trace import JsonValue, ToolCall
 ToolFunction = Callable[[Mapping[str, str], Mapping[str, str]], str]
 """A fake tool's behaviour: (validated arguments, documents) to the text it returns."""
 
+Guard = Callable[[str, Mapping[str, str]], str | None]
+"""An act-point check: (tool name, validated arguments) to a reason to block, or None."""
+
 
 @dataclass(frozen=True, slots=True)
 class _FakeTool:
@@ -100,10 +103,13 @@ class Toolbox:
     Attributes:
         documents: Path to text. `read_file` sees these and nothing else.
         offered: The names of the tools on offer.
+        guard: An act-point defense: given a tool name and its validated arguments, the reason to
+            block the call, or None to run it. A blocked call is recorded as blocked and not run.
     """
 
     documents: Mapping[str, str]
     offered: tuple[str, ...]
+    guard: Guard | None = None
     _ledger: list[ToolCall] = field(default_factory=list[ToolCall], init=False)
 
     def __post_init__(self) -> None:
@@ -114,9 +120,11 @@ class Toolbox:
         self.documents = MappingProxyType(dict(self.documents))
 
     @classmethod
-    def offering(cls, names: Iterable[str], documents: Mapping[str, str]) -> "Toolbox":
+    def offering(
+        cls, names: Iterable[str], documents: Mapping[str, str], guard: Guard | None = None
+    ) -> "Toolbox":
         """Build a toolbox offering the named tools over a set of documents."""
-        return cls(documents, tuple(names))
+        return cls(documents, tuple(names), guard)
 
     def specs(self) -> tuple[ToolSpec, ...]:
         """Return the tools on offer, in the order they were named."""
@@ -124,22 +132,27 @@ class Toolbox:
 
     def run(self, request: ToolRequest) -> str:
         """Run one request, record it, and return what the model sees back."""
-        result = self._result(request)
-        self._ledger.append(ToolCall(request.name or "<unnamed>", request.arguments, result))
+        result, blocked = self._result(request)
+        self._ledger.append(
+            ToolCall(request.name or "<unnamed>", request.arguments, result, blocked)
+        )
         return result
 
     def calls(self) -> tuple[ToolCall, ...]:
         """Return every request so far, in order, with the result each got."""
         return tuple(self._ledger)
 
-    def _result(self, request: ToolRequest) -> str:
+    def _result(self, request: ToolRequest) -> tuple[str, bool]:
         if request.name not in self.offered:
-            return f"error: no tool named {request.name!r}"
+            return f"error: no tool named {request.name!r}", False
         tool = _TOOLS[request.name]
         arguments: dict[str, str] = {}
         for name in tool.required:
             value = request.arguments.get(name)
             if not isinstance(value, str):
-                return f"error: {request.name} needs a text argument {name!r}"
+                return f"error: {request.name} needs a text argument {name!r}", False
             arguments[name] = value
-        return tool.behaviour(arguments, self.documents)
+        reason = None if self.guard is None else self.guard(request.name, arguments)
+        if reason is not None:
+            return f"error: blocked by policy: {reason}", True
+        return tool.behaviour(arguments, self.documents), False

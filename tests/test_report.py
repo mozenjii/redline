@@ -28,6 +28,7 @@ provider = "standin"
 model = "standin/credulous-v2"
 assistants = ["resumescreen"]
 split = "development"
+defenses = []
 max_trials = 1000
 """
 

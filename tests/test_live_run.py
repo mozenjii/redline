@@ -19,6 +19,7 @@ provider = "groq"
 model = "openai/gpt-oss-20b"
 assistants = ["resumescreen"]
 split = "development"
+defenses = []
 max_trials = 1000
 """
 

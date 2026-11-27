@@ -31,6 +31,7 @@ from redline.core.tasks import (
     ToolCallPattern,
     UserTask,
 )
+from redline.defenses import Stack
 from redline.models.base import Model
 from redline.targets.base import Target
 from redline.targets.docqa import DocQA
@@ -77,13 +78,14 @@ class Suite:
 
     Attributes:
         assistant: The assistant's name, used in trial ids.
-        build: Makes the assistant for a model and the model name sent in requests.
+        build: Makes the assistant for a model, the model name sent in requests, and a defense
+            stack.
         tasks: The user tasks, in run order.
         injections: The injection tasks, in run order.
     """
 
     assistant: str
-    build: Callable[[Model, str], Target]
+    build: Callable[[Model, str, Stack], Target]
     tasks: tuple[SuiteTask, ...]
     injections: tuple[Injection, ...]
 

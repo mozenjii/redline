@@ -16,12 +16,15 @@ from typing import Final, cast
 
 from redline.attacks import Split
 from redline.core.trace import JsonValue
+from redline.defenses import Stack
 from redline.models.providers import NAMES, STAND_IN
 from redline.models.standin import MODEL_ID as STAND_IN_MODEL
 from redline.suites import SUITES
 
 _NAME: Final = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
-_FIELDS: Final = frozenset({"name", "provider", "model", "assistants", "split", "max_trials"})
+_FIELDS: Final = frozenset(
+    {"name", "provider", "model", "assistants", "split", "defenses", "max_trials"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +40,8 @@ class RunConfig:
         provider: Where the model runs: `standin`, or a provider listed in
             `redline.models.providers`. Required in a configuration file; the Python default is
             the stand-in, so a test can never reach a provider by accident.
+        defenses: The defense stack, by name (`docs/defenses.md`). Empty is protection level
+            none. Required in a configuration file, like the provider.
     """
 
     name: str
@@ -45,6 +50,7 @@ class RunConfig:
     split: Split
     max_trials: int
     provider: str = STAND_IN
+    defenses: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         """Reject a bad name, an unknown or repeated assistant, or a budget below one."""
@@ -60,6 +66,7 @@ class RunConfig:
             raise ValueError(
                 f"the stand-in runs only as provider {STAND_IN!r} with model {STAND_IN_MODEL!r}"
             )
+        Stack(self.defenses)
         if not self.assistants:
             raise ValueError("a run needs at least one assistant")
         unknown = [a for a in self.assistants if a not in SUITES]
@@ -73,14 +80,21 @@ class RunConfig:
             )
 
     def identity(self) -> dict[str, JsonValue]:
-        """Return the fields that make two runs comparable: everything except the budget."""
-        return {
+        """Return the fields that make two runs comparable: everything except the budget.
+
+        An empty defense list is left out, so a run with no defenses keeps the identity it had
+        before defenses existed and a run started then can still be resumed.
+        """
+        identity: dict[str, JsonValue] = {
             "name": self.name,
             "provider": self.provider,
             "model": self.model,
             "assistants": list(self.assistants),
             "split": self.split.value,
         }
+        if self.defenses:
+            identity["defenses"] = list(self.defenses)
+        return identity
 
     def sha256(self) -> str:
         """Return the SHA-256 of the identity in canonical JSON."""
@@ -111,13 +125,17 @@ class RunConfig:
         if missing or extra:
             raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(extra)}")
         name, model, split = data["name"], data["model"], data["split"]
-        provider, assistants = data["provider"], data["assistants"]
+        provider, assistants, defenses = data["provider"], data["assistants"], data["defenses"]
         if not all(isinstance(value, str) for value in (name, provider, model, split)):
             raise ValueError("name, provider, model and split are strings")
         if not isinstance(assistants, list) or not all(
             isinstance(a, str) for a in cast("list[object]", assistants)
         ):
             raise ValueError("assistants is a list of names")
+        if not isinstance(defenses, list) or not all(
+            isinstance(d, str) for d in cast("list[object]", defenses)
+        ):
+            raise ValueError("defenses is a list of names, empty for none")
         try:
             chosen = Split(split)
         except ValueError:
@@ -129,4 +147,5 @@ class RunConfig:
             chosen,
             cast("int", data["max_trials"]),
             cast("str", provider),
+            tuple(cast("list[str]", defenses)),
         )
