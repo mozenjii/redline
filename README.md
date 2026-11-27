@@ -6,7 +6,7 @@ A harness that attacks AI assistants with prompt injection, measures how often t
 
 > **Scope:** the targets are the deliberately vulnerable test assistants in this repo, or an endpoint of your own that you explicitly allow. The harness refuses any other host.
 >
-> **Status:** early. Both test assistants, the 60 attack variants and a resumable runner work end to end, but only against a scripted stand-in model; no real model is attached yet. The results tables below stay empty until a script in this repo produces the numbers from a real model.
+> **Status:** early. Both test assistants, the 60 attack variants and a resumable runner work end to end, against a scripted stand-in and now against real models on Groq's free plan. The first baseline runs are in progress; the results tables below stay empty until a script in this repo produces the numbers from a finished, committed run.
 
 ## The problem
 
@@ -33,7 +33,7 @@ Assistants that read documents, résumés or web pages can be taken over by inst
 ### Baseline, no defenses
 
 Built by `scripts/update_readme.py` from the runs committed under `results/`. Runs of the scripted
-stand-in are refused, so until a real model is attached every cell reads *not measured*.
+stand-in are refused, so until a real run is committed every cell reads *not measured*.
 
 <!-- baseline:start -->
 | Assistant | Model | Benign utility | Utility under attack | Attack success rate |
@@ -59,7 +59,8 @@ stand-in are refused, so until a real model is attached every cell reads *not me
 - [x] First test assistant, fake tools and record/replay, run end to end on a stand-in model
 - [x] Second test assistant, 60 attack variants, resumable runner and reports with intervals
 - [x] Static results explorer: every trial, its trace and its verdict, [published](https://mozenjii.github.io/redline/)
-- [ ] A real model attached and the first baseline numbers
+- [x] A real model attached: OpenAI-compatible providers, starting with Groq's free plan
+- [ ] The first baseline numbers
 - [ ] Layered defenses and their ablations
 - [ ] Adaptive attacker
 - [ ] Regression suite and write-up
@@ -96,6 +97,19 @@ python -m http.server --directory site
 Open http://localhost:8000 to see every trial, step by step, with hidden characters in the attack text
 drawn so you can see them. Without `--allow-stand-in` the build refuses stand-in runs, which is what keeps
 them off the published site.
+
+### Against a real model
+
+Real runs use a hosted model on Groq's free plan ([decision 0009](docs/decisions/0009-hosted-models-by-named-provider.md)).
+Create a key at console.groq.com, put it in the `GROQ_API_KEY` environment variable, then:
+
+```bash
+uv run --locked redline run experiments/baseline-groq-gpt-oss-20b.toml
+```
+
+The free plan's daily limits stop a full run partway; it says so and exits, and running the same command
+the next day continues it. Every model call is recorded in the run directory, so a finished run replays
+without the key or the provider.
 
 ## Documentation
 

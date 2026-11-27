@@ -39,7 +39,19 @@ All notable changes are listed here. The format follows
   inserted as text only, under a same-origin Content Security Policy.
 - A manual GitHub Pages workflow for the explorer and decision 0008 proposing that hosting.
 
+- A client for hosted models that speak the OpenAI chat format, with providers listed in code
+  (Groq's free plan first, decision 0009), keys read from the environment only, every URL checked
+  against the egress allowlist, and redirects and environment proxies refused.
+- Hosted runs record every model call to `recording.json` in the run directory, stop cleanly at a
+  provider's daily limit (exit code 3) and resume without paying twice for a call.
+- Baseline configurations for `openai/gpt-oss-20b` and `qwen/qwen3.8-27b` on Groq.
+
 ### Changed
+
+- Run configurations have a sixth field, `provider`, which is part of a run's identity.
+- DocQA's user tasks now ask about the vendor note, the document the attacker controls, so the payload
+  is always read; the first live run showed a model skipping it. Answer checks look for a word, not an
+  exact figure.
 
 - The stand-in model is version 2: it also fetches URLs, shortlists candidates, follows "end your answer
   with" and scores résumés. The demo recording was re-made under the new name.
